@@ -2,6 +2,8 @@
 
 Checks every package in your `package-lock.json` or `package.json` for known vulnerabilities and malware, including packages nested inside other packages. The data comes from [OSV.dev](https://osv.dev).
 
+**Use it: [npm-scanner.benedikt-pkr.info](https://npm-scanner.benedikt-pkr.info)**
+
 ![CI](https://github.com/Beneking102/bene-npm-scanner/actions/workflows/ci.yml/badge.svg)
 ![License: BUSL-1.1](https://img.shields.io/badge/license-BUSL--1.1-blue)
 
