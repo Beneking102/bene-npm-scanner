@@ -104,7 +104,7 @@ export function toEntry(record: OsvRecord, name: string, version: string): Vulne
   return {
     id: record.id,
     aliases: record.aliases ?? [],
-    summary: record.summary ?? (details.split("\n").find((line) => line.trim()) ?? "No description available").slice(0, 200),
+    summary: (record.summary ?? (details.split("\n").find((line) => line.trim()) ?? "No description available").slice(0, 200)).replaceAll("`", ""),
     details: details.length > MAX_DETAILS ? `${details.slice(0, MAX_DETAILS)}…` : details,
     severity: malicious ? "CRITICAL" : (named ?? severityFromScore(cvss?.score ?? null)),
     malicious,
