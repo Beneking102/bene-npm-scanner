@@ -1,5 +1,9 @@
-import nextConfig from "eslint-config-next/core-web-vitals";
+import reactHooks from "eslint-plugin-react-hooks";
+import tseslint from "typescript-eslint";
 
-const config = [...nextConfig];
-
-export default config;
+export default tseslint.config(
+  { ignores: ["dist", ".ssr"] },
+  tseslint.configs.strict,
+  reactHooks.configs.flat["recommended-latest"],
+  { rules: { "@typescript-eslint/no-non-null-assertion": "off" } },
+);

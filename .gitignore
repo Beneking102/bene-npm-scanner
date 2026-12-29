@@ -1,27 +1,13 @@
-# Next.js
-.next/
-out/
-
-# Dependencies
 node_modules/
+dist/
+.ssr/
 
-# Environment
-.env
-.env.local
-.env.*.local
-
-# OS
-.DS_Store
-Thumbs.db
-
-# Editor
+# Local settings
+.env*
+.vercel/
+.wrangler/
+.claude/
 .vscode/
 .idea/
-
-# Claude Code
-.claude/
-
-# Build
-*.tsbuildinfo
-
-.vercel
+.DS_Store
+Thumbs.db

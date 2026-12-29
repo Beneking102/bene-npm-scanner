@@ -1,81 +1,48 @@
-# ⬡ bene-npm-scanner
+# bene-npm-scanner
 
-> Paste your `package.json` or `package-lock.json` — scan every npm dependency for CVEs in seconds.
-> **Bulk scanning · CVSS v3.1 · powered by OSV.dev · no login · no tracking · no data stored.**
+Checks every package in your `package-lock.json` or `package.json` for known vulnerabilities and malware, including packages nested inside other packages. The data comes from [OSV.dev](https://osv.dev).
 
-![License](https://img.shields.io/badge/license-BUSL--1.1-blue)
-![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)
-![Powered by OSV](https://img.shields.io/badge/Powered%20by-OSV.dev-4caf50)
-![0 prod CVEs](https://img.shields.io/badge/prod%20CVEs-0-brightgreen)
+![CI](https://github.com/Beneking102/bene-npm-scanner/actions/workflows/ci.yml/badge.svg)
+![License: BUSL-1.1](https://img.shields.io/badge/license-BUSL--1.1-blue)
 
----
+## What it does
 
-## Overview
+- Reads `package-lock.json` (version 1, 2 and 3), `npm-shrinkwrap.json` and `package.json`, up to 5000 packages per scan
+- Finds nested packages, workspaces and aliases (`npm:real-name@1.0.0`)
+- Shows severity, CVSS score, advisory text and sources for every finding
+- Marks versions that contain malicious code
+- Suggests a version to update to, and looks that version up as well before suggesting it
+- Lists everything it could not check instead of leaving it out silently
 
-**bene-npm-scanner** is an open-source bulk CVE scanner for npm projects. Paste any `package.json` or `package-lock.json` to instantly audit every dependency at once:
+The results for two real lock files were compared with `npm audit`: both report the same advisories.
 
-- All known CVEs per package, with CVSS v3.1 base scores and severity levels
-- Fix-version suggestions where available
-- CVE IDs and OSV reference links per vulnerability
-- A full severity summary across the entire scan (CRITICAL / HIGH / MEDIUM / LOW)
+## What it cannot tell you
 
-No API keys. No accounts. All calls to OSV.dev happen **server-side** — your browser only ever contacts this app.
+- Only published vulnerabilities and reported malware are known. A clean result is not a guarantee.
+- It does not know whether your code uses the affected part of a package.
+- A `package.json` contains version ranges. The scanner checks the lowest version a range allows and marks the result as an estimate. Use the lock file for an exact answer.
+- Packages from Git, local folders or web addresses cannot be looked up.
 
----
+## Privacy
 
-## Features
+The scanner is a static website without a server of its own. Your browser reads the file and sends only the names and versions of the packages, directly to OSV.dev. Internal package names are part of that request, so remove them first if they are secret. There are no cookies, no analytics and no other external requests.
 
-- **Bulk CVE scanning** — scans all packages in a single `package.json` or lock file at once
-- **Lock file support** — accepts `package-lock.json` v1, v2, and v3
-- **All dependency types** — `dependencies`, `devDependencies`, `peerDependencies`, `optionalDependencies`
-- **CVSS v3.1 base score** — calculated directly from vector strings (spec-verified, no external library)
-- **Severity filter** — filter results by CRITICAL / HIGH / MEDIUM / LOW / CLEAN
-- **Fix suggestions** — shows the exact version that resolves each CVE where OSV provides one
-- **Expandable details** — CVE summary, full description, aliases (CVE/GHSA), CWE IDs, reference links
-- **Drag & drop + file upload** — drop a JSON file directly onto the input area
-- **Per-IP rate limiting** — configurable via environment variable
-- **No login · No tracking · No data stored**
+## Security
 
----
-
-## Security Architecture
-
-Security was a primary design concern for public deployment.
-
-| Protection | Implementation |
+| Topic | Implementation |
 |---|---|
-| **Content Security Policy** | `default-src 'none'` — strict deny-by-default; `connect-src 'self'` — browser contacts nothing except this app |
-| **HSTS** | `max-age=63072000; includeSubDomains; preload` — enforces HTTPS at the transport layer |
-| **X-Frame-Options** | `DENY` — prevents clickjacking in legacy browsers |
-| **X-Content-Type-Options** | `nosniff` — prevents MIME-type sniffing |
-| **CORP / COOP** | `same-origin` — cross-origin isolation headers |
-| **Rate limiting** | Per-IP sliding window, configurable via `RATE_LIMIT_PER_MIN` (default: 10/min) |
-| **Input validation** | Strict TypeScript + schema validation before any external call; max 500 packages, 1 MB payload |
-| **URL sanitization** | `safeUrl()` rejects non-`https:` URIs from OSV reference data before rendering links |
-| **Server-side API calls** | OSV.dev is called on the server — not from the browser |
-| **Error sanitization** | Stack traces and upstream error details never reach the client |
-| **Method restriction** | `/api/scan` returns `405` for all non-POST methods |
-| **Self-hosted fonts** | Fonts loaded via `next/font/google` — no requests to `fonts.googleapis.com` or `fonts.gstatic.com` |
-| **External links** | All CVE and reference links use `rel="noopener noreferrer"` |
-| **No external scripts** | Zero third-party JavaScript loaded in the browser |
+| Content Security Policy | `default-src 'none'`, scripts, styles and fonts only from this website, connections only to `api.osv.dev` |
+| Attack surface | Finished files only, no server code, no database, no accounts |
+| Input | Strict checks of names and versions before anything is sent |
+| Output | Advisory text is shown as text and never as HTML, links have to start with `https:` |
+| Errors | If the database does not answer, the scan fails visibly and never reports a clean result |
+| Dependencies | React, React DOM, semver and three fonts. `npm audit` runs with every change and every Monday |
 
----
+Please report security problems to contact@benedikt-pkr.info.
 
-## Tech Stack
+## Run it yourself
 
-| Layer | Technology |
-|---|---|
-| Framework | Next.js 16 (App Router) |
-| Language | TypeScript 5.8 (strict mode) |
-| Styling | Tailwind CSS 4 |
-| Fonts | Syne + JetBrains Mono (self-hosted via `next/font/google`) |
-| CVE data | [OSV.dev](https://osv.dev) — free, no API key required |
-| CVSS scoring | Implemented inline to CVSS v3.1 spec (`lib/cvss.ts`) |
-
----
-
-## Getting Started
+Requires Node.js 22.18 or newer.
 
 ```bash
 git clone https://github.com/Beneking102/bene-npm-scanner.git
@@ -84,174 +51,28 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
-
-### Available scripts
-
-| Command | Description |
+| Command | Purpose |
 |---|---|
-| `npm run dev` | Development server with hot reload |
-| `npm run build` | Production build |
-| `npm run start` | Serve the production build |
-| `npm run type-check` | TypeScript check without emitting files |
-| `npm run lint` | ESLint |
+| `npm run build` | Writes the finished website to `dist` |
+| `npm test` | Unit tests |
+| `npm run lint`, `npm run type-check` | Code checks |
 
----
+The folder `dist` runs on any static host. `public/_headers` sets the security headers on Cloudflare Pages and Netlify, other hosts need the same values in their own configuration.
 
-## Environment Variables
+For scripts, use `npm audit` or the [OSV.dev API](https://google.github.io/osv.dev/api/) directly.
 
-No API keys required. Copy `.env.local` and adjust the rate limit if needed.
+## Project structure
 
-```env
-# Maximum scan requests per IP per minute (default: 10)
-RATE_LIMIT_PER_MIN=10
-```
-
-> **Serverless note:** The rate limiter is in-memory and resets on cold starts (Vercel, Netlify). For persistent rate limiting, replace the store in `lib/rateLimit.ts` with [Upstash Redis](https://upstash.com/), which has a generous free tier and a Next.js SDK.
-
----
-
-## Deployment
-
-### Vercel (recommended)
-
-```bash
-npx vercel
-```
-
-No environment variables required for basic use. Set `RATE_LIMIT_PER_MIN` to override the default 10 requests/minute per IP.
-
-### Self-hosted (VPS / Docker)
-
-```bash
-npm run build
-npm start        # runs on port 3000 by default
-```
-
-Place the app behind a reverse proxy that handles TLS termination. **Caddy** is the easiest option:
-
-```
-# /etc/caddy/Caddyfile
-example.com {
-    reverse_proxy localhost:3000
-}
-```
-
-With **nginx + Certbot**:
-
-```bash
-sudo certbot --nginx -d example.com
-```
-
-> **Certificate note:** HTTPS/TLS certificates are managed at the reverse-proxy layer, not inside Next.js. Platforms like Vercel and Netlify provision them automatically.
-
----
-
-## API Reference
-
-### `POST /api/scan`
-
-All OSV.dev calls happen server-side. The browser only posts to this endpoint.
-
-**Request body**
-
-```json
-{ "packageJson": { ...your package.json or package-lock.json... } }
-```
-
-Accepts any of:
-- `package.json` with `dependencies`, `devDependencies`, `peerDependencies`, `optionalDependencies`
-- `package-lock.json` v1, v2, or v3
-
-**Success response — `200 OK`**
-
-```json
-{
-  "ok": true,
-  "report": {
-    "scannedAt": "2026-02-28T14:30:00.000Z",
-    "totalPackages": 42,
-    "affectedCount": 3,
-    "counts": { "critical": 1, "high": 2, "medium": 0, "low": 0, "unknown": 0 },
-    "packages": [
-      {
-        "name": "lodash",
-        "version": "4.17.20",
-        "isDev": false,
-        "highestSeverity": "HIGH",
-        "vulnerabilities": [
-          {
-            "id": "GHSA-35jh-r3h4-6jhm",
-            "aliases": ["CVE-2021-23337"],
-            "summary": "Command Injection in lodash",
-            "severity": "HIGH",
-            "cvssScore": "7.2",
-            "cweIds": ["CWE-77"],
-            "fixedIn": "4.17.21",
-            "references": [{ "type": "ADVISORY", "url": "https://osv.dev/vulnerability/GHSA-35jh-r3h4-6jhm" }],
-            "publishedAt": "2021-02-15T00:00:00Z"
-          }
-        ]
-      }
-    ]
-  }
-}
-```
-
-**Response headers**
-
-| Header | Description |
+| Path | Content |
 |---|---|
-| `X-Remaining-Requests` | Requests remaining in the current window |
-| `Retry-After` | Seconds until the window resets (only on `429`) |
+| `src/lib/manifest.ts` | Reads the npm files |
+| `src/lib/osv.ts`, `advisory.ts`, `cvss.ts` | OSV.dev client and evaluation of advisories |
+| `src/lib/scan.ts` | The scan itself and the suggested versions |
+| `src/pages/`, `src/components/` | Website |
+| `scripts/prerender.ts` | Turns every page into finished HTML during the build |
 
-**Error codes**
+## Data and license
 
-| HTTP | `code` | Meaning |
-|---|---|---|
-| `400` | `INVALID_JSON` | Body is not valid JSON |
-| `400` | `VALIDATION_ERROR` | No valid packages found, or input exceeds limits |
-| `413` | `PAYLOAD_TOO_LARGE` | Body exceeds 1 MB |
-| `415` | `INVALID_CONTENT_TYPE` | Missing `Content-Type: application/json` |
-| `429` | `RATE_LIMITED` | Too many requests — check `Retry-After` |
-| `502` | `UPSTREAM_ERROR` | OSV.dev temporarily unavailable |
+Advisories come from the [GitHub Advisory Database](https://github.com/github/advisory-database) (CC BY 4.0) and [OpenSSF Malicious Packages](https://github.com/ossf/malicious-packages) (Apache 2.0), delivered by OSV.dev. This project is not affiliated with npm, GitHub or Google.
 
----
-
-## Related Tools
-
-| Tool | Description |
-|---|---|
-| [bene-version checker](https://github.com/Beneking102/bene-version-checker) | Insert your Package and Version and find known CVEs and Versions |
-
-## License
-
-```
-Business Source License 1.1
-
-Licensor:       Benedikt Pankratz
-Licensed Work:  bene-npm-scanner
-Change Date:    January 1, 2028
-Change License: MIT
-```
-
-**In plain English:**
-
-- ✓ Free to use for **personal and non-commercial** purposes, right now
-- ✓ The source code converts to the **MIT license on January 1, 2028**
-- ✗ Commercial use before that date requires a separate written agreement
-
-For the full license text see [BUSL-1.1](https://spdx.org/licenses/BUSL-1.1.html).
-
----
-
-## Related Tools
-
-| Tool | Description |
-|---|---|
-| **bene-npm-scanner** | ← this repo — paste a full `package.json` for bulk CVE scanning |
-| [bene-version-checker](https://github.com/Beneking102/bene-version-checker) | Single-package CVE audit across 8 ecosystems (npm, PyPI, Maven, Go, Rust, Ruby, NuGet, PHP) |
-
----
-
-© 2026 Benedikt Pankratz · [@Beneking102](https://github.com/Beneking102)
+The source code is available under the [Business Source License 1.1](LICENSE) and changes to the MIT License on 1 January 2028. © Benedikt Pankratz
